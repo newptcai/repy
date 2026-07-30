@@ -3,7 +3,7 @@ use ratatui::{
     layout::Rect,
     style::Style,
     text::{Line, Span},
-    widgets::{Block, Borders, Clear, List, ListItem, Paragraph, Wrap},
+    widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap},
 };
 use ratatui_image::{Resize, StatefulImage, protocol::StatefulProtocol};
 
@@ -136,22 +136,17 @@ impl LibraryWindow {
 
         let items: Vec<ListItem> = entries
             .iter()
-            .enumerate()
-            .map(|(i, entry)| {
-                let style = if i == selected_index {
-                    Style::default()
-                        .bg(theme.highlight_bg)
-                        .fg(theme.highlight_fg)
-                } else {
-                    Style::default()
-                };
-                ListItem::new(Line::from(entry.clone())).style(style)
-            })
+            .map(|entry| ListItem::new(Line::from(entry.clone())))
             .collect();
 
-        let list = List::new(items);
+        let list = List::new(items).highlight_style(
+            Style::default()
+                .bg(theme.highlight_bg)
+                .fg(theme.highlight_fg),
+        );
+        let mut state = ListState::default().with_selected(Some(selected_index));
 
-        frame.render_widget(list, list_area);
+        frame.render_stateful_widget(list, list_area, &mut state);
     }
 
     fn render_details(
@@ -231,6 +226,49 @@ impl LibraryWindow {
                 .style(theme.base_style())
                 .wrap(Wrap { trim: true }),
             text_area,
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ratatui::{Terminal, backend::TestBackend};
+
+    use super::*;
+    use crate::theme::ColorTheme;
+
+    #[test]
+    fn selected_book_stays_visible_when_list_overflows() {
+        let entries: Vec<String> = (1..=30).map(|i| format!("Book {i:02}")).collect();
+        let theme = Theme::for_color_theme(ColorTheme::Default);
+        let mut terminal =
+            Terminal::new(TestBackend::new(80, 24)).expect("terminal should initialize");
+
+        terminal
+            .draw(|frame| {
+                LibraryWindow::render(
+                    frame,
+                    frame.area(),
+                    &entries,
+                    entries.len() - 1,
+                    None,
+                    LibrarySortMode::Recent,
+                    false,
+                    None,
+                    None,
+                    &theme,
+                );
+            })
+            .expect("library should render");
+
+        let screen = format!("{}", terminal.backend());
+        assert!(
+            screen.contains("Book 30"),
+            "selected book should be scrolled into view:\n{screen}"
+        );
+        assert!(
+            !screen.contains("Book 01"),
+            "overflowing list should move beyond its first page:\n{screen}"
         );
     }
 }
