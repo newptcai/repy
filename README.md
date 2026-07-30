@@ -472,6 +472,7 @@ Example `configuration.json`:
     "paragraph_style": "spaced",
     "line_spacing": "single",
     "justify_text": false,
+    "kosync_auto_pull": true,
     "kosync_server": "https://sync.koreader.rocks",
     "kosync_username": "your-koreader-sync-user",
     "kosync_password": "your-password"
@@ -544,11 +545,12 @@ paragraph. `repy` only *reads* this pointer; it still cannot generate one, which
 is why sync stays pull-only. When the pointer is absent or cannot be resolved
 (e.g. heavily transformed markup), `repy` falls back to a width-independent
 **content percentage** --- the fraction of the book's characters before your
-current line. `repy` pulls on open and prompts before jumping when KOReader is
-further ahead; the Settings window also offers a **Pull KOReader progress now**
-action. The sync service receives only the KOReader document fingerprint,
-percentage, device label, and timestamp --- not the ebook, filename, highlights,
-or notes.
+current line. By default, `repy` pulls on open and prompts before jumping when
+KOReader is further ahead. Set `"kosync_auto_pull": false` or turn off **Pull
+KOReader progress on open** in the Settings window to disable these automatic
+pulls. The **Pull KOReader progress now** action remains available. The sync
+service receives only the KOReader document fingerprint, percentage, device
+label, and timestamp --- not the ebook, filename, highlights, or notes.
 
 KOReader identifies a document using sampled bytes from the file. Both devices
 must therefore use the same unmodified ebook file; reconversion or metadata

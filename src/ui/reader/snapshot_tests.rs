@@ -310,6 +310,18 @@ fn settings_window_sections() {
 }
 
 #[test]
+fn kosync_auto_pull_can_be_disabled_without_disabling_manual_pull() {
+    let settings = Settings {
+        kosync_auto_pull: false,
+        ..Settings::default()
+    };
+    let reader = test_reader_with_settings(settings);
+
+    assert!(!reader.kosync_pull_allowed(false));
+    assert!(reader.kosync_pull_allowed(true));
+}
+
+#[test]
 fn settings_window_scrolls_to_selection() {
     let mut reader = test_reader();
     press_char(&mut reader, 's');

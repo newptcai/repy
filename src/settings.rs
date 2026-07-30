@@ -157,6 +157,8 @@ pub struct Settings {
     pub line_spacing: LineSpacing,
     /// Expand eligible prose lines to the configured text width.
     pub justify_text: bool,
+    /// Pull KOReader progress automatically whenever a book is opened.
+    pub kosync_auto_pull: bool,
     /// KOReader-compatible progress sync credentials.
     pub kosync_server: Option<String>,
     pub kosync_username: Option<String>,
@@ -193,6 +195,7 @@ impl Settings {
         self.paragraph_style = other.paragraph_style;
         self.line_spacing = other.line_spacing;
         self.justify_text = other.justify_text;
+        self.kosync_auto_pull = other.kosync_auto_pull;
         self.kosync_server = other.kosync_server;
         self.kosync_username = other.kosync_username;
         self.kosync_password = other.kosync_password;
@@ -222,6 +225,7 @@ impl Default for Settings {
             paragraph_style: ParagraphStyle::default(),
             line_spacing: LineSpacing::default(),
             justify_text: false,
+            kosync_auto_pull: true,
             kosync_server: Some(DEFAULT_KOSYNC_SERVER.to_string()),
             kosync_username: None,
             kosync_password: None,
@@ -414,6 +418,7 @@ mod tests {
         assert!(!settings.seamless_between_chapters);
         assert_eq!(settings.preferred_tts_engine, Some("purr".to_string()));
         assert!(settings.tts_engine_args.is_empty());
+        assert!(settings.kosync_auto_pull);
     }
 
     #[test]
@@ -430,6 +435,15 @@ mod tests {
         let parsed: Settings = serde_json::from_str(r#"{"inline_images": "shown"}"#).unwrap();
         assert_eq!(parsed.inline_images, InlineImages::Shown);
         assert_eq!(InlineImages::Shown.next(), InlineImages::Placeholder);
+    }
+
+    #[test]
+    fn test_kosync_auto_pull_setting() {
+        let missing: Settings = serde_json::from_str("{}").unwrap();
+        assert!(missing.kosync_auto_pull);
+
+        let disabled: Settings = serde_json::from_str(r#"{"kosync_auto_pull": false}"#).unwrap();
+        assert!(!disabled.kosync_auto_pull);
     }
 
     #[test]

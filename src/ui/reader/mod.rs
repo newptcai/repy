@@ -742,6 +742,7 @@ enum SettingItem {
     Width,
     ShowTopBar,
     ColorTheme,
+    KosyncAutoPull,
     KosyncPullNow,
     KosyncServer,
     KosyncUsername,
@@ -778,6 +779,7 @@ const SETTINGS_SECTIONS: &[(&str, &[SettingItem])] = &[
     (
         "KOReader Sync",
         &[
+            SettingItem::KosyncAutoPull,
             SettingItem::KosyncServer,
             SettingItem::KosyncUsername,
             SettingItem::KosyncPassword,
@@ -1737,6 +1739,9 @@ where
     }
 
     fn start_kosync_pull(&mut self, manual: bool) {
+        if !self.kosync_pull_allowed(manual) {
+            return;
+        }
         let Some(config) = self.kosync_config() else {
             return;
         };
@@ -1758,6 +1763,10 @@ where
         });
         self.kosync_pull_rx = Some(rx);
         self.kosync_pull_is_manual = manual;
+    }
+
+    fn kosync_pull_allowed(&self, manual: bool) -> bool {
+        manual || self.state.borrow().config.settings.kosync_auto_pull
     }
 
     fn poll_kosync(&mut self) {
@@ -5256,6 +5265,12 @@ where
                         suffix
                     )
                 }
+                SettingItem::KosyncAutoPull => {
+                    format!(
+                        "Pull KOReader progress on open: {}",
+                        settings.kosync_auto_pull
+                    )
+                }
                 SettingItem::KosyncServer => format!(
                     "KOReader sync server: {}",
                     settings.kosync_server.as_deref().unwrap_or("off")
@@ -8714,6 +8729,9 @@ where
                 drop(state);
                 self.cycle_color_theme()?;
                 return Ok(());
+            }
+            SettingItem::KosyncAutoPull => {
+                state.config.settings.kosync_auto_pull = !state.config.settings.kosync_auto_pull;
             }
             SettingItem::KosyncServer
             | SettingItem::KosyncUsername
