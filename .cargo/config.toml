@@ -1,0 +1,7 @@
+# The suite is dominated by a handful of CPU-bound parsing tests, so it stops
+# scaling well before it saturates a machine. Measured on 8 cores: 8 threads
+# ran in 7.2s at 381% CPU, 4 threads in 7.1s at 245%. Capping at 4 costs no
+# wall-clock time and leaves the machine usable while tests run.
+# Override for a one-off run with `cargo test -- --test-threads=N`.
+[env]
+RUST_TEST_THREADS = { value = "4", force = false }
