@@ -66,6 +66,7 @@ const HELP_TEXT: &[&str] = &[
     "   /                 Fuzzy-filter list and Help windows",
     "                     (Esc clears; Enter applies)",
     " Library Window:",
+    "   /                 Fuzzy-filter by title, author, series, tag, path",
     "   Enter             Open book",
     "   c                 Toggle selected book details and cover",
     "   f                 Cycle available formats",

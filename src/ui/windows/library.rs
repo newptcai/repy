@@ -82,16 +82,19 @@ impl LibraryWindow {
             height: popup_area.height.saturating_sub(2),
         };
 
+        // Two rows: the hint is longer than a narrow popup can show on one
+        // line, and the row below it is spacing the list does not use.
         let hint_area = Rect {
             x: inner_area.x,
             y: inner_area.y,
             width: inner_area.width,
-            height: 1,
+            height: inner_area.height.min(2),
         };
 
         let hint = Paragraph::new(
-            "HINT: O OPDS  Enter open  c details  f format  m → Calibre  d delete  s sort",
+            "HINT: / filter  Enter open  c details  s sort  d delete  f format  m → Calibre  O OPDS",
         )
+        .wrap(Wrap { trim: true })
         .style(Style::default().fg(theme.warning_fg));
         frame.render_widget(hint, hint_area);
 

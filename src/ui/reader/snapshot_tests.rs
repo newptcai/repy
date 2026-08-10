@@ -415,6 +415,29 @@ fn library_window() {
     });
 }
 
+/// `/` narrows a large library to the books matching what is typed; the live
+/// query shows in the bottom border.
+#[test]
+fn library_window_fuzzy_filter() {
+    let mut reader = test_reader();
+    for (path, title, author) in [
+        ("/scanned/anna.epub", "Anna Karenina", "Leo Tolstoy"),
+        ("/scanned/dune.epub", "Dune", "Frank Herbert"),
+        ("/scanned/war.epub", "War and Peace", "Leo Tolstoy"),
+    ] {
+        reader
+            .db_state
+            .upsert_library_file(path, 1, Some(title), Some(author))
+            .unwrap();
+    }
+    press_char(&mut reader, 'r');
+    press_char(&mut reader, '/');
+    type_str(&mut reader, "tolstoy");
+    insta::with_settings!({filters => library_snapshot_filters()}, {
+        insta::assert_snapshot!(reader.terminal.backend());
+    });
+}
+
 #[test]
 fn library_cover_panel() {
     let mut reader = test_reader();

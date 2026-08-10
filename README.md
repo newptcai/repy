@@ -324,6 +324,8 @@ headers remain visible. `Enter` keeps the filter applied, and `Esc` clears it.
     headings, lists, code, centered text, and CJK-only lines unchanged
 - `r` --- Library (reading history merged with books found on disk)
   - `j`/`k` to select an entry
+  - `/` to fuzzy-filter the list by title, author, series, tag, or path ---
+    useful for finding a book in a large library (see below)
   - `Enter` to open the selected book
   - `c` to show or hide the selected book's details and cover (off by default)
   - `f` to cycle among available formats for a Calibre book
@@ -345,6 +347,9 @@ headers remain visible. `Enter` keeps the filter applied, and `Esc` clears it.
 
 In the Help, Table of Contents, Bookmarks, Highlights, and Library windows, press
 `/` to fuzzy-filter the list. Matches narrow as you type, best match first.
+In the Library, the filter matches against a book's title, author, series,
+tags, and file path, so `tolstoy` or `scifi` narrows a large library in a few
+keystrokes.
 In Help, `Enter` applies the filter without acting on a line. In list windows,
 `Enter` acts on the selected entry directly, or confirms the filter so
 `j`/`k` can navigate the narrowed list; `Esc` clears the filter (a second

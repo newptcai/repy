@@ -1,0 +1,28 @@
+---
+source: src/ui/reader/snapshot_tests.rs
+expression: reader.terminal.backend()
+---
+"                         Accessible EPUB 3                           ~1m left 0%"
+"                                                                                "
+"                                                                                "
+"             ┌Library — by recent────────────────────────────────┐              "
+"             │HINT: / filter  Enter open  c details  s sort  d   │              "
+"             │delete  f format  m → Calibre  O OPDS              │              "
+"             │ new         unread: Anna Karenina - Leo Tolstoy (/│              "
+"             │ new         unread: War and Peace - Leo Tolstoy (/│              "
+"             │                                                   │              "
+"             │                                                   │              "
+"             │                                                   │              "
+"             │                                                   │              "
+"             │                                                   │              "
+"             │                                                   │              "
+"             │                                                   │              "
+"             │                                                   │              "
+"             │                                                   │              "
+"             │                                                   │              "
+"             │                                                   │              "
+"             │                                                   │              "
+"             └ /tolstoy█ ────────────────────────────────────────┘              "
+"                                                                                "
+"                                                                                "
+"                                                                                "
