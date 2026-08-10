@@ -41,6 +41,17 @@ md-5 = "0.10.6"
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+# Unoptimized parsing is slow enough that test_parse_book_performance took
+# ~10s under parallel load and failed its 10s budget intermittently. Light
+# optimization for repy and full optimization for dependencies cuts the whole
+# suite from ~40s to ~7s; debug info is still on, and release builds are
+# unaffected.
+[profile.test]
+opt-level = 1
+
+[profile.test.package."*"]
+opt-level = 2
+
 [dev-dependencies]
 assert_cmd = "2.1.1"
 insta = { version = "1", features = ["filters"] }
