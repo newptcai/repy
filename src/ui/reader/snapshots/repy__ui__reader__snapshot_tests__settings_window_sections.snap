@@ -1,6 +1,5 @@
 ---
 source: src/ui/reader/snapshot_tests.rs
-assertion_line: 225
 expression: reader.terminal.backend()
 ---
 "                         Accessible EPUB 3                           ~1m left 0%"
@@ -11,6 +10,7 @@ expression: reader.terminal.backend()
 "             │   Show line numbers: false                        │              "
 "             │   Show progress indicator: true                   │              "
 "             │   Show top bar: true                              │              "
+"             │   Show reading timer: true                        │              "
 "             │   Page scroll animation: true                     │              "
 "             │   Seamless between chapters: false                │              "
 "             │   Inline images: placeholder                      │              "
@@ -21,7 +21,6 @@ expression: reader.terminal.backend()
 "             │   Color theme: default (terminal) (global)        │              "
 "             │ Input                                             │              "
 "             │   Mouse support: false                            │              "
-"             │ Tools                                             │              "
 "             │Enter: change/edit  r: reset  Sync: pull-only      │              "
 "             └───────────────────────────────────────────────────┘              "
 "                                                                                "

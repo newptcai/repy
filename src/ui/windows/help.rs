@@ -52,6 +52,8 @@ const HELP_TEXT: &[&str] = &[
     "   + / -             Increase/Decrease Width",
     "   =                 Reset Width",
     "   T                 Toggle Top Bar",
+    "   z                 Hide or show reading timer (keeps running)",
+    "   Z                 Reset reading timer",
     "   c                 Cycle Color Theme",
     " Windows & Tools:",
     "   t                 Table Of Contents",

@@ -287,7 +287,18 @@ headers remain visible. `Enter` keeps the filter applied, and `Esc` clears it.
 - `+` / `-` --- Increase/Decrease Width
 - `=` --- Reset Width
 - `T` --- Toggle Top Bar
+- `z` --- Hide or show the reading timer
+- `Z` --- Reset the reading timer to zero
 - `c` --- Cycle Color Theme
+
+The dim timer on the left of the top bar shows elapsed time since you opened
+the book, rounded down to whole minutes (e.g. `12m read`). It keeps running
+while hidden or idle. Opening a book starts a fresh timer. Resetting it leaves
+your reading statistics (`R`) intact.
+
+repy remembers your visibility choice. You can also change **Show reading
+timer** in Settings (`s`). The timer disappears automatically when the top bar
+is too narrow.
 
 ### Annotations
 - `A` --- Highlights list
@@ -457,6 +468,7 @@ Example `configuration.json`:
     "default_viewer": "auto",
     "dictionary_client": "sdcv",
     "show_progress_indicator": true,
+    "show_reading_timer": true,
     "page_scroll_animation": true,
     "mouse_support": false,
     "seamless_between_chapters": true,

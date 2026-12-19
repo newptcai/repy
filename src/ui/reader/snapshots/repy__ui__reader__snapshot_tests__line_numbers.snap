@@ -1,9 +1,8 @@
 ---
 source: src/ui/reader/snapshot_tests.rs
-assertion_line: 291
 expression: reader.terminal.backend()
 ---
-"                         Accessible EPUB 3                           ~1m left 0%"
+"0m read                  Accessible EPUB 3                           ~1m left 0%"
 "                                                                                "
 "                                                                                "
 "                            [[Image: First Edition]]                            "

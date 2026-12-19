@@ -16,8 +16,8 @@ use ratatui::{
     Frame, Terminal,
     backend::{Backend, CrosstermBackend},
     layout::{Constraint, Layout, Rect},
-    style::Style,
-    text::Line,
+    style::{Modifier, Style},
+    text::{Line, Span},
     widgets::{Block, Borders, Clear, Paragraph, Wrap},
 };
 
@@ -201,6 +201,30 @@ impl ApplicationState {
         Ok(true)
     }
 
+    fn visible_reading_timer(&self) -> Option<Instant> {
+        if self.config.settings.show_top_bar
+            && self.config.settings.show_reading_timer
+            && matches!(
+                self.ui_state.active_window,
+                WindowType::Reader | WindowType::Visual
+            )
+        {
+            self.ui_state.reading_timer_start
+        } else {
+            None
+        }
+    }
+
+    fn toggle_reading_timer(&mut self) {
+        self.config.settings.show_reading_timer = !self.config.settings.show_reading_timer;
+        if let Err(error) = self.save_config() {
+            self.ui_state.set_message(
+                format!("Could not save reading timer preference: {error}"),
+                MessageType::Warning,
+            );
+        }
+    }
+
     pub fn theme(&self) -> Theme {
         Theme::for_color_theme(self.effective_color_theme())
     }
@@ -351,6 +375,8 @@ pub struct UiState {
     pub metadata: Option<BookMetadata>,
     /// Path of the book shown in the Metadata window.
     pub metadata_filepath: Option<String>,
+    /// Elapsed time since open or reset, independent of idle-trimmed statistics.
+    pub reading_timer_start: Option<Instant>,
     pub statistics: ReadingStatistics,
     pub dictionary_word: String,
     pub dictionary_definition: String,
@@ -501,6 +527,7 @@ impl UiState {
             opds_page: 1,
             metadata: None,
             metadata_filepath: None,
+            reading_timer_start: None,
             statistics: ReadingStatistics::default(),
             dictionary_word: String::new(),
             dictionary_definition: String::new(),
@@ -741,6 +768,7 @@ enum SettingItem {
     TtsEngine,
     Width,
     ShowTopBar,
+    ShowReadingTimer,
     ColorTheme,
     KosyncAutoPull,
     KosyncPullNow,
@@ -761,6 +789,7 @@ const SETTINGS_SECTIONS: &[(&str, &[SettingItem])] = &[
             SettingItem::ShowLineNumbers,
             SettingItem::ShowProgressIndicator,
             SettingItem::ShowTopBar,
+            SettingItem::ShowReadingTimer,
             SettingItem::PageScrollAnimation,
             SettingItem::SeamlessBetweenChapters,
             SettingItem::InlineImages,
@@ -1725,6 +1754,7 @@ where
             }
         }
 
+        self.state.borrow_mut().ui_state.reading_timer_start = Some(Instant::now());
         self.start_kosync_pull(false);
         Ok(())
     }
@@ -2288,7 +2318,12 @@ impl Reader {
                 }
             }
 
-            // Render UI
+            // Schedule before drawing so a minute rolling over during the draw
+            // cannot leave the old value on screen for another minute.
+            let next_minute = self.state.borrow().visible_reading_timer().map(|start| {
+                let minutes = start.elapsed().as_secs() / 60;
+                start + Duration::from_secs((minutes + 1) * 60)
+            });
             self.draw()?;
 
             // Poll with timeout so we can re-render when messages expire or for animation
@@ -2334,6 +2369,10 @@ impl Reader {
                 }
             };
 
+            let poll_timeout = match next_minute {
+                Some(tick) => poll_timeout.min(tick.saturating_duration_since(Instant::now())),
+                None => poll_timeout,
+            };
             if !crossterm::event::poll(poll_timeout)? {
                 continue;
             }
@@ -2721,6 +2760,14 @@ where
             KeyCode::Char('T') => {
                 let mut state = self.state.borrow_mut();
                 state.config.settings.show_top_bar = !state.config.settings.show_top_bar;
+            }
+            KeyCode::Char('z') if key_matches_binding(&key, "z") => {
+                self.state.borrow_mut().toggle_reading_timer();
+            }
+            KeyCode::Char('Z') if key_matches_binding(&key, "Z") => {
+                if let Some(start) = &mut self.state.borrow_mut().ui_state.reading_timer_start {
+                    *start = Instant::now();
+                }
             }
             KeyCode::Char('+') => {
                 self.change_textwidth(5)?;
@@ -5253,6 +5300,9 @@ where
                 }
                 SettingItem::Width => format!("Text width: {}", state.reading_state.textwidth),
                 SettingItem::ShowTopBar => format!("Show top bar: {}", settings.show_top_bar),
+                SettingItem::ShowReadingTimer => {
+                    format!("Show reading timer: {}", settings.show_reading_timer)
+                }
                 SettingItem::ColorTheme => {
                     let suffix = if state.book_color_theme.is_some() {
                         " (book)"
@@ -5424,9 +5474,12 @@ where
             Some(right_parts.join(" "))
         };
         if show_top_bar {
-            let header_line =
-                Self::build_header_line(title, right_text.as_deref(), chunks[0].width);
-            let header = Paragraph::new(Line::from(header_line));
+            let timer = state.visible_reading_timer().map(|start| {
+                let minutes = (start.elapsed().as_secs() / 60) as i64;
+                format!("{} read", Self::format_minutes_compact(minutes))
+            });
+            let header =
+                Self::build_header_line(title, right_text.as_deref(), timer, chunks[0].width);
             frame.render_widget(header, chunks[0]);
         }
 
@@ -5437,12 +5490,17 @@ where
     /// Assemble the top bar: title centered in the space left of the
     /// right-aligned hints. All arithmetic is in terminal display cells
     /// (CJK characters occupy two), never bytes.
-    fn build_header_line(title: &str, right_text: Option<&str>, width: u16) -> String {
+    fn build_header_line(
+        title: &str,
+        right_text: Option<&str>,
+        timer: Option<String>,
+        width: u16,
+    ) -> Line<'static> {
         use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
         let width = width as usize;
         if width == 0 {
-            return String::new();
+            return Line::default();
         }
 
         let right_width = right_text.map(UnicodeWidthStr::width).unwrap_or(0);
@@ -5452,28 +5510,43 @@ where
             width
         };
 
+        // Use the left margin first. Drop the timer on crowded headers so
+        // the title keeps at least twelve cells and the hints stay intact.
+        let mut header = Line::default();
+        if let Some(text) = timer
+            && text.width() + 1 + 12 <= content_width
+        {
+            header.push_span(Span::styled(
+                text,
+                Style::default().add_modifier(Modifier::DIM),
+            ));
+            header.push_span(" ");
+        }
+        let timer_width = header.width();
+
         // Truncate the title on a character boundary once its display width
         // would exceed the available cells.
         let mut title_text = String::new();
         let mut title_width = 0;
         for ch in title.chars() {
             let ch_width = UnicodeWidthChar::width(ch).unwrap_or(0);
-            if title_width + ch_width > content_width {
+            if title_width + ch_width > content_width - timer_width {
                 break;
             }
             title_text.push(ch);
             title_width += ch_width;
         }
 
-        let left_pad = content_width.saturating_sub(title_width) / 2;
-        let mut line = " ".repeat(left_pad);
+        let left_pad = (content_width.saturating_sub(title_width) / 2).max(timer_width);
+        let mut line = " ".repeat(left_pad - timer_width);
         line.push_str(&title_text);
         if let Some(right_text) = right_text {
             let fill = width.saturating_sub(left_pad + title_width + right_width);
             line.push_str(&" ".repeat(fill));
             line.push_str(right_text);
         }
-        line
+        header.push_span(line);
+        header
     }
 
     fn format_minutes_compact(minutes: i64) -> String {
@@ -8725,6 +8798,10 @@ where
             SettingItem::ShowTopBar => {
                 state.config.settings.show_top_bar = !state.config.settings.show_top_bar;
             }
+            SettingItem::ShowReadingTimer => {
+                state.toggle_reading_timer();
+                return Ok(());
+            }
             SettingItem::ColorTheme => {
                 drop(state);
                 self.cycle_color_theme()?;
@@ -8808,6 +8885,11 @@ where
         };
 
         match selected {
+            Some(SettingItem::ShowReadingTimer) => {
+                let mut state = self.state.borrow_mut();
+                state.config.settings.show_reading_timer = true;
+                state.save_config()?;
+            }
             Some(SettingItem::DictionaryClient) => {
                 let mut state = self.state.borrow_mut();
                 state.config.settings.dictionary_client = "auto".to_string();
@@ -11731,20 +11813,28 @@ mod tests {
         use unicode_width::UnicodeWidthStr;
 
         let title = "发光的共和国：一部小说"; // 11 chars, 22 cells
-        let line = TestReader::build_header_line(title, Some("~1m left 0%"), 40);
+        let line =
+            TestReader::build_header_line(title, Some("~1m left 0%"), Some("7m read".into()), 40)
+                .to_string();
         assert_eq!(UnicodeWidthStr::width(line.as_str()), 40);
+        assert!(line.starts_with("7m read "));
         assert!(line.contains("发光的共和国"));
         assert!(line.ends_with("~1m left 0%"));
 
         // Narrower than the title: truncate on a character boundary and keep
         // the right-hand hints intact.
-        let narrow = TestReader::build_header_line(title, Some("0%"), 20);
+        let narrow = TestReader::build_header_line(title, Some("0%"), Some("7m read".into()), 20)
+            .to_string();
         assert_eq!(UnicodeWidthStr::width(narrow.as_str()), 20);
+        assert!(!narrow.contains("read"));
         assert!(narrow.ends_with("0%"));
 
         // Degenerate widths must not panic.
-        assert_eq!(TestReader::build_header_line(title, None, 0), "");
-        TestReader::build_header_line(title, Some("~1m left 0%"), 3);
+        assert_eq!(
+            TestReader::build_header_line(title, None, None, 0).width(),
+            0
+        );
+        TestReader::build_header_line(title, Some("~1m left 0%"), None, 3);
     }
 
     #[test]

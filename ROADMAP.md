@@ -31,6 +31,7 @@ Effort estimates: S = small, M = medium, L = large.
 ## Phase 2 — Data layer: statistics, persistence, library — ✅ complete (2026-07)
 
 1. **Reading statistics** (M) — ✅ done (2026-07): new `reading_sessions` table keyed by stable `book_id`; active sessions close on idle, book switch, and quit; Statistics window shows per-book/global time, rows, words, WPM, estimates, and streaks; the top bar shows estimated chapter time remaining.
+   The top bar also shows elapsed minutes since opening the book. Press `z` to toggle the timer and `Z` to reset it independently of the saved statistics.
 2. **Persist jump history + marks per book** (S) — ✅ done (2026-07): new `jump_history` and `marks` tables; Vim-style `m<c>` / `` `<c> `` marks persist per book; jump history is saved on state persistence.
 3. **Real library** (M-L) — ✅ done (2026-07): `library_directories` setting scanned with `walkdir`; background scan on a worker thread with its own SQLite connection; Calibre folder structure supported through per-book `metadata.opf`; library window merges history with on-disk books, keeps fuzzy filtering, and marks `unread`/`[missing]` entries. Phase 5 subsequently added logical multi-format records, rich Calibre metadata, root-safe caching, series sorting, and explicit refresh/format controls.
 4. **Footnote/link popup preview** (S-M) — ✅ done (2026-07): following an internal link opens a ~10-line preview popup (`Enter` jumps, `Esc`/`q` stays), reusing the links-window preview code and covered by TUI snapshots.

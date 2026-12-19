@@ -9,6 +9,7 @@ use crate::state::State;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::backend::TestBackend;
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 fn test_reader() -> Reader<TestBackend> {
     test_reader_with_settings(Settings::default())
@@ -53,6 +54,70 @@ fn type_str(reader: &mut Reader<TestBackend>, s: &str) {
 fn initial_screen() {
     let reader = test_reader();
     insta::assert_snapshot!(reader.terminal.backend());
+}
+
+#[test]
+fn reading_timer_controls() {
+    let mut reader = test_reader();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("configuration.json");
+    reader.state.borrow_mut().config = Config::load_from(path.clone()).unwrap();
+    let started = Instant::now() - Duration::from_secs(65 * 60);
+    reader.state.borrow_mut().ui_state.reading_timer_start = Some(started);
+    press_char(&mut reader, 'j');
+    let screen = |reader: &Reader<TestBackend>| reader.terminal.backend().to_string();
+    assert!(screen(&reader).contains("1h5m read"));
+    assert!(
+        reader.terminal.backend().buffer()[(0, 0)]
+            .modifier
+            .contains(ratatui::style::Modifier::DIM)
+    );
+
+    press_char(&mut reader, 'z');
+    assert!(!screen(&reader).contains("1h5m read"));
+    assert!(
+        !Config::load_from(path.clone())
+            .unwrap()
+            .settings
+            .show_reading_timer
+    );
+    press_char(&mut reader, 'z');
+    assert!(Config::load_from(path).unwrap().settings.show_reading_timer);
+    assert!(screen(&reader).contains("1h5m read"));
+    assert_eq!(
+        reader.state.borrow().ui_state.reading_timer_start,
+        Some(started)
+    );
+
+    let session_start = reader.reading_session.as_ref().unwrap().started_at;
+    press_char(&mut reader, 'Z');
+    assert!(screen(&reader).contains("0m read"));
+    assert_eq!(
+        reader.reading_session.as_ref().unwrap().started_at,
+        session_start
+    );
+    assert_eq!(reader.state.borrow().reading_state.row, 1);
+}
+
+#[test]
+fn reading_timer_survives_idle_and_restarts_on_open() {
+    let mut reader = test_reader();
+    let started = Instant::now() - Duration::from_secs(7 * 60);
+    reader.state.borrow_mut().ui_state.reading_timer_start = Some(started);
+    reader.reading_session.as_mut().unwrap().last_activity = started;
+    reader.close_idle_reading_session().unwrap();
+    assert!(reader.reading_session.is_none());
+    press_recorded(&mut reader, KeyCode::Char('j'));
+    reader.draw().unwrap();
+    assert!(reader.terminal.backend().to_string().contains("7m read"));
+
+    let other = format!(
+        "{}/tests/fixtures/meditations.epub",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let before_open = Instant::now();
+    reader.load_ebook(&other).unwrap();
+    assert!(reader.state.borrow().ui_state.reading_timer_start.unwrap() >= before_open);
 }
 
 #[test]
